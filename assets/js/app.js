@@ -205,7 +205,7 @@
           <div class="panel" style="margin-top:18px">
             <h4>关键提醒</h4>
             <div style="margin-bottom:10px">${visaHints}</div>
-            <p class="tip-line">按 ${esc(D.CURRENCY_NAMES[primary.currency] || primary.currency)} 计，日常花费约 <b>${D.fmt(localTotal)}</b>（按中间价 ${D.RATES[primary.currency]} 换算），实际以当地价格为准。</p>
+            <p class="tip-line">按 ${esc(D.CURRENCY_NAMES[primary.currency] || primary.currency)} 计，日常花费约 <b>${D.fmt(localTotal)}</b>（1 单位当地货币 ≈ ${D.RATES[primary.currency]} 元人民币，中间价 ${D.RATE_DATE}），实际以当地价格为准。</p>
             <p class="tip-line">人均每天参考 ${money(perDay)}，含住宿、餐饮、门票与市内交通，不含往返大交通。</p>
             ${tips.map(t => `<p class="tip-line">${esc(t)}</p>`).join('')}
           </div>
@@ -355,9 +355,15 @@
   $('#fxTo').innerHTML = curKeys.map(c => `<option value="${c}"${c === 'USD' ? ' selected' : ''}>${D.CURRENCY_NAMES[c]}</option>`).join('');
   function calcFx() {
     const amt = +$('#fxAmount').value || 0, f = $('#fxFrom').value, t = $('#fxTo').value;
-    const cny = amt / D.RATES[f], out = cny * D.RATES[t];
+    // RATES[x] 表示 1 单位外币折合多少人民币，CNY 为 1
+    const cny = amt * D.RATES[f], out = cny / D.RATES[t];
     $('#fxResult').textContent = D.fmt(out) + ' ' + D.CURRENCY_NAMES[t];
-    $('#fxRateNote').textContent = `1 ${D.CURRENCY_NAMES[f]} ≈ ${(D.RATES[t] / D.RATES[f]).toFixed(4)} ${D.CURRENCY_NAMES[t]}（中间价 ${D.RATE_DATE}）`;
+    $('#fxRateNote').textContent = `1 ${D.CURRENCY_NAMES[f]} ≈ ${fmtRate(D.RATES[f] / D.RATES[t])} ${D.CURRENCY_NAMES[t]}（中间价 ${D.RATE_DATE}）`;
+  }
+  function fmtRate(v) {
+    if (v >= 1) return v.toFixed(4);
+    if (v >= 0.01) return v.toFixed(4);
+    return v.toFixed(6);
   }
   $('#fxAmount').addEventListener('input', calcFx);
   $('#fxFrom').addEventListener('change', calcFx);
