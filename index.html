@@ -68,9 +68,16 @@
                 <stop offset="45%" stop-color="#bfe3f5" stop-opacity=".15"/>
                 <stop offset="100%" stop-color="#062b4d" stop-opacity=".85"/>
               </linearGradient>
-              <filter id="wax" x="-20%" y="-20%" width="140%" height="140%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="4" seed="7" result="n"/>
-                <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+              <filter id="wax" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.011 0.017" numOctaves="5" seed="12" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="13" xChannelSelector="R" yChannelSelector="G" result="warped"/>
+                <feGaussianBlur in="warped" stdDeviation="0.8" result="softWax"/>
+                <feSpecularLighting in="noise" surfaceScale="8" specularConstant=".55" specularExponent="20" lighting-color="#ffffff" result="spec">
+                  <fePointLight x="150" y="110" z="230"/>
+                </feSpecularLighting>
+                <feComposite in="spec" in2="softWax" operator="in" result="specClip"/>
+                <feBlend in="softWax" in2="specClip" mode="screen" result="lit"/>
+                <feDropShadow in="lit" dx="0" dy="8" stdDeviation="10" flood-color="#0a3d64" flood-opacity=".28"/>
               </filter>
               <filter id="soft"><feGaussianBlur stdDeviation="7"/></filter>
               <clipPath id="globeClip"><circle cx="260" cy="260" r="212"/></clipPath>
@@ -132,6 +139,10 @@
           <input id="startDate" type="date">
         </div>
         <div class="field">
+          <label for="returnDate">返程日期</label>
+          <input id="returnDate" type="date">
+        </div>
+        <div class="field">
           <label for="style">旅行风格</label>
           <select id="style">
             <option value="budget">穷游 · 省钱优先</option>
@@ -152,6 +163,7 @@
           <select id="audience"><option value="adult">成年人</option><option value="minor">带未成年孩子</option><option value="student">学生（无工作）</option><option value="work">出国工作</option><option value="business">海外生意</option></select>
         </div>
       </div>
+      <p class="field-hint">返程日期会自动按“玩满天数后的第二天”填写；你也可以手动修改，系统会帮你调整最后一段的天数。</p>
 
       <div class="legs" id="legs"></div>
       <div class="planner-actions">
@@ -184,6 +196,7 @@
         <button class="tab" data-tab="packing" role="tab">材料与行李清单</button>
         <button class="tab" data-tab="sim" role="tab">电话卡与网络</button>
         <button class="tab" data-tab="apps" role="tab">必装 App</button>
+        <button class="tab" data-tab="guides" role="tab">攻略高频提醒</button>
       </div>
 
       <div class="tab-panel active" id="tab-visa" role="tabpanel">
@@ -203,6 +216,15 @@
 
       <div class="tab-panel" id="tab-apps" role="tabpanel">
         <div class="app-grid" id="appGrid"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-guides" role="tabpanel">
+        <div class="guide-grid" id="guideGrid"></div>
+        <details class="source-box">
+          <summary>资料来源与核实入口</summary>
+          <div class="source-list" id="sourceList"></div>
+        </details>
+        <p class="hint">攻略要点来自公开指南与常见旅行经验的通用化整理，不代替官方政策；签证、汇率与价格请出发前再次核实。</p>
       </div>
     </div>
   </section>
@@ -252,6 +274,14 @@
   <div class="overlay-panel" role="dialog" aria-modal="true" aria-label="全站搜索">
     <div class="overlay-top"><input id="globalSearch" type="search" placeholder="搜索景点、酒店、餐厅、签证、App……" autocomplete="off"><button id="closeSearch" type="button" aria-label="关闭搜索">✕</button></div>
     <p class="overlay-hint">试试：东京、大皇宫、申根、eSIM、卢浮宫、穷游</p>
+    <div class="search-filters" id="searchFilters" role="group" aria-label="搜索分类">
+      <button data-filter="全部" class="active">全部</button>
+      <button data-filter="景点">景点</button>
+      <button data-filter="美食">美食</button>
+      <button data-filter="住宿">住宿</button>
+      <button data-filter="签证">签证</button>
+      <button data-filter="攻略">攻略</button>
+    </div>
     <div class="search-results" id="searchResults"></div>
   </div>
 </div>

@@ -16,8 +16,26 @@
     const d = new Date(str + 'T00:00:00'); d.setDate(d.getDate() + days);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  function cnDate(str) { const p = str.split('-'); return p[1] + '月' + p[2] + '日'; }
+  function cnDate(str) { if (!str) return ''; const p = str.split('-'); return p[1] + '月' + p[2] + '日'; }
   function weekday(str) { return '日一二三四五六'[new Date(str + 'T00:00:00').getDay()]; }
+  function diffDays(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+  function pickList(selected, all) {
+    if (!Array.isArray(selected) || !selected.length) return all;
+    const list = selected.map(i => all[i]).filter(Boolean);
+    return list.length ? list : all;
+  }
+  function copyText(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+    } else fallback();
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (_) { toast('复制失败，请手动选择文字'); }
+      document.body.removeChild(ta);
+    }
+  }
 
   /* ---------- 基础渲染 ---------- */
   $('#statDest').textContent = D.DESTINATIONS.length;
@@ -25,19 +43,34 @@
 
   /* ---------- 行程规划 ---------- */
   let legs = [{ id: 'bangkok', days: 5 }];
+  let returnTouched = false;
+  const startDateEl = $('#startDate'), returnDateEl = $('#returnDate');
   const todayPlus = new Date(); todayPlus.setDate(todayPlus.getDate() + 14);
-  $('#startDate').value = todayPlus.toISOString().slice(0, 10);
+  startDateEl.value = todayPlus.toISOString().slice(0, 10);
+
+  function autoReturn() {
+    if (returnTouched) return;
+    const days = legs.reduce((s, l) => s + l.days, 0);
+    returnDateEl.value = dateAdd(startDateEl.value || todayPlus.toISOString().slice(0, 10), days);
+  }
+  function selSummary(l) {
+    if (!Array.isArray(l.attractions)) return '自动推荐';
+    return `已选 ${l.attractions.length} 景点 · ${(l.food || []).length} 美食 · ${(l.hotel || []).length || 1} 住宿`;
+  }
+  startDateEl.addEventListener('change', () => { returnTouched = false; autoReturn(); });
+  returnDateEl.addEventListener('change', () => { returnTouched = true; });
 
   function renderLegs() {
-    const opts = D.DESTINATIONS.map(d => `<option value="${d.id}"${d.id === 'bangkok' ? '' : ''}>${esc(d.name)} · ${esc(d.country)}</option>`).join('');
+    const opts = D.DESTINATIONS.map(d => `<option value="${d.id}">${esc(d.name)} · ${esc(d.country)}</option>`).join('');
     $('#legs').innerHTML = legs.map((l, i) => `
       <div class="leg-row">
-        <div class="leg-no">第 ${i + 1} 段 · ${i === 0 ? '主要目的地' : '顺路多玩一站'}</div>
+        <div class="leg-no">第 ${i + 1} 段 · ${i === 0 ? '主要目的地' : '顺路多玩一站'} <span class="leg-sum">${esc(selSummary(l))}</span></div>
         <div class="field"><label>目的地</label><select data-leg-dest="${i}">${opts}</select></div>
         <div class="field"><label>停留天数</label><input type="number" min="1" max="30" value="${l.days}" data-leg-days="${i}"></div>
         <button class="leg-remove" type="button" data-remove="${i}" ${legs.length === 1 ? 'disabled' : ''}>${legs.length === 1 ? '' : '移除'}</button>
       </div>`).join('');
     legs.forEach((l, i) => { $(`[data-leg-dest="${i}"]`).value = l.id; });
+    autoReturn();
   }
   renderLegs();
 
@@ -48,8 +81,12 @@
   });
   $('#legs').addEventListener('change', e => {
     const d = e.target.dataset.legDest, n = e.target.dataset.legDays;
-    if (d !== undefined) legs[+d].id = e.target.value;
+    if (d !== undefined) {
+      legs[+d].id = e.target.value;
+      legs[+d].attractions = undefined; legs[+d].food = undefined; legs[+d].hotel = undefined;
+    }
     if (n !== undefined) legs[+n].days = Math.max(1, Math.min(30, +e.target.value || 1));
+    autoReturn();
   });
 
   function flightEstimate(dest, region) {
@@ -70,8 +107,19 @@
     const chosen = legs.map(l => ({ ...l, dest: D.DESTINATIONS.find(d => d.id === l.id) })).filter(l => l.dest);
     if (!chosen.length) { toast('请先选择目的地'); return; }
 
+    const retInput = $('#returnDate').value || dateAdd(start, chosen.reduce((s, l) => s + l.days, 0));
+    if (diffDays(start, retInput) < 1) { toast('返程日期需要晚于出发日期'); return; }
+    const desiredDays = diffDays(start, retInput);
+    const currentDays = chosen.reduce((s, l) => s + l.days, 0);
+    if (desiredDays !== currentDays) {
+      if (desiredDays < chosen.length) { toast('天数太少，请至少给每段目的地保留1天'); return; }
+      const last = chosen[chosen.length - 1];
+      last.days = Math.max(1, Math.min(30, last.days + desiredDays - currentDays));
+      toast('已按你填写的返程日期调整最后一段天数');
+    }
     const totalDays = chosen.reduce((s, l) => s + l.days, 0);
     const end = dateAdd(start, totalDays - 1);
+    const retDate = dateAdd(start, totalDays);
     const cats = { stay: 0, food: 0, local: 0, ticket: 0, misc: 0 };
     let dailyTotal = 0, flights = 0;
     const daysHtml = []; let cursor = start;
@@ -81,12 +129,14 @@
       dailyTotal += c.total * l.days;
       Object.keys(cats).forEach(k => cats[k] += c[k] * l.days);
       flights += Math.round(flightEstimate(l.dest, l.dest.region) * (l.dest.region === '国内' ? 1 : 1));
-      const attractions = l.dest.attractions;
+      const attractions = pickList(l.attractions, l.dest.attractions);
+      const foods = pickList(l.food, l.dest.food);
+      const hotels = pickList(l.hotel, l.dest.hotels);
       for (let day = 1; day <= l.days; day++) {
         const a1 = attractions[(day - 1) % attractions.length];
         const a2 = attractions[(day) % attractions.length];
-        const food1 = l.dest.food[(day - 1) % l.dest.food.length];
-        const hotel = l.dest.hotels[(day - 1) % l.dest.hotels.length];
+        const food1 = foods[(day - 1) % foods.length];
+        const hotel = hotels[(day - 1) % hotels.length];
         daysHtml.push(`
           <div class="day-line">
             <div class="day-date"><b>D${chosen.slice(0, idx).reduce((s, x) => s + x.days, 0) + day}</b>${cnDate(cursor)} 周${weekday(cursor)}</div>
@@ -115,7 +165,7 @@
       ['市内交通', Math.round(cats.local * people), '#a8d6ee'], ['保险/备用金', insurance + buffer, '#c9e4f3']
     ];
     const max = Math.max(...catRows.map(r => r[1]), 1);
-    const budgetBars = catRows.map(r => `<div class="budget-row"><span>${r[0]}</span><div class="bar"><i style="width:${Math.round(r[1] / max * 100)}%;background:${r[2]}"></i></div><b>${money(r[1])}</b></div>`).join('');
+    const budgetBars = catRows.map(r => `<div class="budget-row"><span>${r[0]}<small>${Math.round(r[1] / planTotal * 100)}%</small></span><div class="bar"><i style="width:${Math.round(r[1] / max * 100)}%;background:${r[2]}"></i></div><b>${money(r[1])}</b></div>`).join('');
 
     const primary = chosen[0].dest;
     const localTotal = Math.round(otherTotal / D.RATES[primary.currency]);
@@ -134,8 +184,11 @@
 
     $('#result').innerHTML = `
       <div class="result-head">
-        <h3>${esc($('#fromCity').value || '出发地')} → ${chosen.map(l => esc(l.dest.name)).join(' → ')}</h3>
-        <p>${start} 至 ${end} · 共 ${totalDays} 天 · ${people} 人 · ${esc(st.name)}（${esc(st.desc)}）</p>
+        <div class="result-title">
+          <h3>${esc($('#fromCity').value || '出发地')} → ${chosen.map(l => esc(l.dest.name)).join(' → ')}</h3>
+          <p>${start} 出发 · ${end} 结束游玩 · ${retDate} 返程 · 共 ${totalDays} 天 · ${people} 人 · ${esc(st.name)}（${esc(st.desc)}）</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="copyPlan" type="button">复制文字版</button>
       </div>
       <div class="result-grid">
         <div class="panel">
@@ -159,6 +212,17 @@
         </div>
       </div>`;
     $('#result').hidden = false;
+    $('#copyPlan').addEventListener('click', () => {
+      const text = [
+        `${$('#fromCity').value || '出发地'} → ${chosen.map(l => l.dest.name).join(' → ')}`,
+        `${start} 出发，${retDate} 返程，共 ${totalDays} 天，${people} 人，${st.name}`,
+        `预计合计 ${money(planTotal)}（预算 ${money(budget)}）`,
+        `每日人均参考：${money(perDay)}`,
+        ...tips.map(t => '· ' + t),
+        ...chosen.map(l => `${l.dest.name}：${l.dest.visa}`)
+      ].join('\n');
+      copyText(text, () => toast('方案已复制，可以发给同行的人'));
+    });
     scrollTo($('#result'));
   });
 
@@ -183,33 +247,59 @@
     renderDestinations(region === '全部' ? D.DESTINATIONS : D.DESTINATIONS.filter(d => d.region === region));
   });
 
-  function openDest(id) {
+  function openDest(id, pick) {
     const d = D.DESTINATIONS.find(x => x.id === id); if (!d) return;
     const st = D.dailyCost(d, 'normal');
+    const existing = legs.find(l => l.id === d.id);
+    const defaults = { attr: d.attractions.map((_, i) => i), food: d.food.map((_, i) => i), hotel: d.hotels.map((_, i) => i) };
+    const sel = {
+      attr: existing && existing.attractions ? existing.attractions.slice() : defaults.attr,
+      food: existing && existing.food ? existing.food.slice() : defaults.food,
+      hotel: existing && existing.hotel ? existing.hotel.slice() : defaults.hotel
+    };
+    if (pick && sel[pick.type] && !sel[pick.type].includes(pick.index)) sel[pick.type].push(pick.index);
+    const rows = (list, type) => list.map((item, i) => `
+      <label class="pick-row${pick && pick.type === type && pick.index === i ? ' picked' : ''}">
+        <input type="checkbox" data-pick="${type}" data-index="${i}" ${sel[type].includes(i) ? 'checked' : ''}>
+        <span>${esc(item[0])}<small>${esc(item[2] || '')}</small></span><b>¥${item[1]}</b>
+      </label>`).join('');
+    const actions = type => `<div class="pick-actions"><button type="button" data-pick-all="${type}">全选</button><button type="button" data-pick-none="${type}">清空</button></div>`;
+
     $('#destDetail').innerHTML = `
       <div class="detail-head"><h2>${esc(d.name)} · ${esc(d.country)}</h2>
         <p>${esc(d.intro)}</p>
         <div class="detail-tags"><span class="tag">${esc(d.region)}</span><span class="tag">建议 ${d.days} 天</span><span class="tag">最佳季节 ${esc(d.best)}</span><span class="tag">币种 ${esc(d.currency)}</span></div>
       </div>
       <div class="detail-block"><h4>签证与入境</h4><div class="detail-row"><span>${esc(d.visa)}</span></div></div>
-      <div class="detail-block"><h4>值得去的景点（参考票价）</h4><div class="detail-list">
-        ${d.attractions.map(a => `<div class="detail-row"><span>${esc(a[0])} <small>${esc(a[2] || '')}</small></span><b>¥${a[1]}</b></div>`).join('')}
-      </div></div>
-      <div class="detail-block"><h4>好吃不踩雷</h4><div class="detail-list">
-        ${d.food.map(f => `<div class="detail-row"><span>${esc(f[0])}</span><b>¥${f[1]}</b></div>`).join('')}
-      </div></div>
-      <div class="detail-block"><h4>住哪里（每晚参考）</h4><div class="detail-list">
-        ${d.hotels.map(h => `<div class="detail-row"><span>${esc(h[0])}</span><b>¥${h[1]}</b></div>`).join('')}
-      </div></div>
+      <div class="detail-block"><h4>景点 · 勾选后带入每日安排</h4>${actions('attr')}<div class="pick-list">${rows(d.attractions, 'attr')}</div></div>
+      <div class="detail-block"><h4>美食 · 勾选后带入每日安排</h4>${actions('food')}<div class="pick-list">${rows(d.food, 'food')}</div></div>
+      <div class="detail-block"><h4>住宿 · 勾选后带入每日安排</h4>${actions('hotel')}<div class="pick-list">${rows(d.hotels, 'hotel')}</div></div>
       <div class="detail-block"><h4>一天大概花多少（中等风格 / 人）</h4>
         <div class="detail-row"><span>住宿 ${money(st.stay)} · 餐饮 ${money(st.food)} · 门票 ${money(st.ticket)} · 交通 ${money(st.local)} · 杂项 ${money(st.misc)}</span><b>${money(st.total)}</b></div>
       </div>
-      <button class="btn btn-primary" id="addToPlan" type="button">加入我的行程</button>`;
+      <button class="btn btn-primary" id="addToPlan" type="button">${existing ? '更新我的行程选择' : '加入我的行程'}</button>`;
     $('#destOverlay').hidden = false;
+    $$('[data-pick-all]', $('#destDetail')).forEach(b => b.addEventListener('click', () => {
+      $$(`[data-pick="${b.dataset.pickAll}"]`, $('#destDetail')).forEach(c => c.checked = true);
+    }));
+    $$('[data-pick-none]', $('#destDetail')).forEach(b => b.addEventListener('click', () => {
+      $$(`[data-pick="${b.dataset.pickNone}"]`, $('#destDetail')).forEach(c => c.checked = false);
+    }));
+    if (pick) {
+      const row = $('.pick-row.picked', $('#destDetail'));
+      if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
     $('#addToPlan').addEventListener('click', () => {
-      if (!legs.some(l => l.id === d.id)) legs.push({ id: d.id, days: Math.min(5, d.days) });
+      const read = type => $$(`[data-pick="${type}"]:checked`, $('#destDetail')).map(c => +c.dataset.index);
+      const picked = { attr: read('attr'), food: read('food'), hotel: read('hotel') };
+      if (!picked.attr.length || !picked.food.length || !picked.hotel.length) { toast('每类至少选1项，才能排进行程'); return; }
+      if (existing) {
+        existing.attractions = picked.attr; existing.food = picked.food; existing.hotel = picked.hotel;
+      } else {
+        legs.push({ id: d.id, days: Math.min(5, d.days), attractions: picked.attr, food: picked.food, hotel: picked.hotel });
+      }
       renderLegs(); $('#destOverlay').hidden = true;
-      scrollTo($('#planner')); toast('已加入行程，可调整天数后生成方案');
+      scrollTo($('#planner')); toast(existing ? '已更新选择，可重新生成方案' : '已加入行程，可调整天数后生成方案');
     });
   }
   $('#destGrid').addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (c) openDest(c.dataset.id); });
@@ -247,6 +337,12 @@
   </dl></div>`).join('');
   $('#appGrid').innerHTML = D.APPS.map(g => `<div class="app-col"><h4>${esc(g.cat)}</h4><ul>${g.items.map(i => `<li><b>${esc(i[0])}</b><span>${esc(i[1])}</span></li>`).join('')}</ul></div>`).join('');
 
+  $('#guideGrid').innerHTML = D.GUIDE_NOTES.map(g => `<article class="guide-card">
+    <div class="guide-head"><span class="guide-icon" style="background:${g.color}">${esc(g.icon)}</span><h4>${esc(g.title)}</h4></div>
+    <ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+  </article>`).join('');
+  $('#sourceList').innerHTML = D.SOURCES.map(s => `<div class="source-item"><b>${esc(s.title)}</b><span>${esc(s.note)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener">查看来源 ↗</a></div>`).join('');
+
   /* ---------- 人群指南 ---------- */
   $('#audienceGrid').innerHTML = D.AUDIENCES.map(a => `<article class="aud-card" data-icon="${esc(a.icon)}">
     <div class="aud-icon" style="background:${a.color}">${esc(a.icon)}</div>
@@ -254,7 +350,7 @@
   </article>`).join('');
 
   /* ---------- 汇率 ---------- */
-  const curKeys = ['CNY', 'USD', 'EUR', 'JPY', 'THB', 'GBP', 'KRW', 'SGD', 'HKD', 'AUD'];
+  const curKeys = Object.keys(D.RATES);
   $('#fxFrom').innerHTML = curKeys.map(c => `<option value="${c}"${c === 'CNY' ? ' selected' : ''}>${D.CURRENCY_NAMES[c]}</option>`).join('');
   $('#fxTo').innerHTML = curKeys.map(c => `<option value="${c}"${c === 'USD' ? ' selected' : ''}>${D.CURRENCY_NAMES[c]}</option>`).join('');
   function calcFx() {
@@ -277,24 +373,36 @@
   const index = [];
   D.DESTINATIONS.forEach(d => {
     index.push({ cat: '目的地', title: d.name + ' · ' + d.country, desc: d.intro, key: [d.name, d.country, d.intro, d.region, d.visa].join(' '), dest: d.id });
-    d.attractions.forEach(a => index.push({ cat: '景点', title: a[0] + '（' + d.country + '）', desc: '参考票价 ¥' + a[1] + ' · ' + (a[2] || ''), key: a[0] + ' ' + d.name + ' ' + d.country + ' ' + (a[2] || ''), dest: d.id }));
-    d.food.forEach(f => index.push({ cat: '美食', title: f[0] + '（' + d.country + '）', desc: '参考价 ¥' + f[1], key: f[0] + ' ' + d.name + ' ' + d.country, dest: d.id }));
-    d.hotels.forEach(h => index.push({ cat: '住宿', title: h[0] + '（' + d.country + '）', desc: '每晚参考 ¥' + h[1], key: h[0] + ' ' + d.name + ' ' + d.country, dest: d.id }));
+    d.attractions.forEach((a, i) => index.push({ cat: '景点', title: a[0] + '（' + d.country + '）', desc: '参考票价 ¥' + a[1] + ' · ' + (a[2] || ''), key: a[0] + ' ' + d.name + ' ' + d.country + ' ' + (a[2] || ''), dest: d.id, pick: { type: 'attr', index: i } }));
+    d.food.forEach((f, i) => index.push({ cat: '美食', title: f[0] + '（' + d.country + '）', desc: '参考价 ¥' + f[1], key: f[0] + ' ' + d.name + ' ' + d.country, dest: d.id, pick: { type: 'food', index: i } }));
+    d.hotels.forEach((h, i) => index.push({ cat: '住宿', title: h[0] + '（' + d.country + '）', desc: '每晚参考 ¥' + h[1], key: h[0] + ' ' + d.name + ' ' + d.country, dest: d.id, pick: { type: 'hotel', index: i } }));
   });
   D.VISAS.forEach(v => index.push({ cat: '签证', title: v.country + ' · ' + v.type, desc: v.detail + '｜核心材料：' + v.docs, key: [v.country, v.type, v.detail, v.docs, v.official].join(' ') }));
   D.APPS.forEach(g => g.items.forEach(i => index.push({ cat: 'App', title: i[0], desc: g.cat + '｜' + i[1], key: i[0] + ' ' + g.cat + ' ' + i[1] })));
   D.SIMS.forEach(s => index.push({ cat: '通讯', title: s.type, desc: s.cost + '｜' + s.note, key: s.type + ' ' + s['适合'] + ' ' + s.note }));
   D.AUDIENCES.forEach(a => index.push({ cat: '人群', title: a.title, desc: a.summary, key: a.title + ' ' + a.summary + ' ' + a.points.join(' ') }));
   D.FX_EDU.forEach(x => index.push({ cat: '汇率', title: x[0], desc: x[1], key: x[0] + ' ' + x[1] }));
+  D.GUIDE_NOTES.forEach(g => g.points.forEach(p => index.push({ cat: '攻略', title: g.title, desc: p, key: g.title + ' ' + p })));
+  D.SOURCES.forEach(s => index.push({ cat: '攻略', title: s.title, desc: s.note, key: s.title + ' ' + s.note }));
 
+  let searchFilter = '全部';
   function runSearch(q) {
     const s = q.trim().toLowerCase();
-    $('#searchResults').innerHTML = !s ? '<div class="sr-item"><span>输入关键词开始搜索，例如「大皇宫」「申根」「eSIM」。</span></div>' :
-      (() => { const hits = index.filter(i => i.key.toLowerCase().includes(s)).slice(0, 30);
-        return hits.length ? hits.map((h, n) => `<div class="sr-item" data-hit="${n}"><span class="sr-cat">${esc(h.cat)}</span><b>${esc(h.title)}</b><span>${esc(h.desc)}</span></div>`).join('') : '<div class="sr-item"><span>没有找到相关内容，试试更短的关键词。</span></div>';
-      })();
-    $('#searchResults')._hits = index.filter(i => i.key.toLowerCase().includes(s)).slice(0, 30);
+    const base = index.filter(i => searchFilter === '全部' || i.cat === searchFilter);
+    const hits = s ? base.filter(i => i.key.toLowerCase().includes(s)).slice(0, 40) : [];
+    $('#searchResults').innerHTML = !s
+      ? '<div class="sr-item"><span>输入关键词开始搜索，例如「大皇宫」「申根」「eSIM」。</span></div>'
+      : (hits.length
+        ? hits.map((h, n) => `<div class="sr-item" data-hit="${n}"><span class="sr-cat">${esc(h.cat)}</span><b>${esc(h.title)}</b><span>${esc(h.desc)}</span></div>`).join('')
+        : '<div class="sr-item"><span>没有找到相关内容，试试更短的关键词或切换分类。</span></div>');
+    $('#searchResults')._hits = hits;
   }
+  $('#searchFilters').addEventListener('click', e => {
+    const b = e.target.closest('[data-filter]'); if (!b) return;
+    searchFilter = b.dataset.filter;
+    $$('#searchFilters button').forEach(x => x.classList.toggle('active', x === b));
+    runSearch($('#globalSearch').value);
+  });
   function openSearch(prefill) {
     $('#searchOverlay').hidden = false;
     if (prefill !== undefined) $('#globalSearch').value = prefill;
@@ -307,8 +415,18 @@
   $('#searchResults').addEventListener('click', e => {
     const item = e.target.closest('[data-hit]'); if (!item) return;
     const hit = ($('#searchResults')._hits || [])[+item.dataset.hit]; if (!hit) return;
-    if (hit.dest) { $('#searchOverlay').hidden = true; openDest(hit.dest); }
-    else { toast('已定位关键词，可到对应板块查看详情'); $('#searchOverlay').hidden = true; }
+    $('#searchOverlay').hidden = true;
+    if (hit.dest) { openDest(hit.dest, hit.pick); return; }
+    if (hit.cat === '签证') {
+      const country = hit.title.split(' · ')[0];
+      $('[data-tab="visa"]').click(); $('#visaSearch').value = country; renderVisa(country); scrollTo($('#prep')); return;
+    }
+    if (hit.cat === '攻略') {
+      $('[data-tab="guides"]').click(); scrollTo($('#prep')); return;
+    }
+    if (hit.cat === '汇率') { scrollTo($('#currency')); return; }
+    if (hit.cat === 'App' || hit.cat === '通讯') { $('[data-tab="apps"]').click(); scrollTo($('#prep')); return; }
+    toast('已定位关键词，可到对应板块查看详情');
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { $('#searchOverlay').hidden = true; $('#destOverlay').hidden = true; }
