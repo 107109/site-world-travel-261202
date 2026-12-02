@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="公益旅行指南：从签证、预算、通讯到行程规划，一站式帮助第一次出国的人。">
+<title>环球旅人手册 · 公益旅行指南</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="site-header" id="top">
+  <div class="shell header-inner">
+    <a class="brand" href="#top" aria-label="环球旅人手册首页">
+      <span class="brand-orb" aria-hidden="true"></span>
+      <span class="brand-text"><b>环球旅人手册</b><small>公益旅行指南 · 免费使用</small></span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#planner">行程规划</a>
+      <a href="#destinations">目的地库</a>
+      <a href="#prep">行前准备</a>
+      <a href="#audience">人群指南</a>
+      <a href="#currency">汇率工具</a>
+    </nav>
+    <button class="nav-search" id="openSearch" type="button" aria-label="打开全站搜索">搜索 <kbd>/</kbd></button>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="shell hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">给每一个想出发、却不知从何开始的你</p>
+        <h1>世界很大，<br><span>出发可以很简单。</span></h1>
+        <p class="lead">签证怎么办？要带多少钱？不会英语怎么点餐？手机里该装什么？<br>从第一步到落地，这里把复杂的事拆成看得懂的清单。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#planner">开始规划行程 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#destinations">先看看去哪儿</a>
+        </div>
+        <div class="stats">
+          <div><strong id="statDest">29</strong><span>个目的地</span></div>
+          <div><strong id="statVisa">15</strong><span>份签证速查</span></div>
+          <div><strong>5</strong><span>类出行人群</span></div>
+          <div><strong>100%</strong><span>免费公益</span></div>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="orb-wrap">
+          <svg class="wax-globe" viewBox="0 0 520 520" role="img" aria-label="蜡质地球装饰图">
+            <defs>
+              <radialGradient id="sea" cx="38%" cy="30%" r="78%">
+                <stop offset="0%" stop-color="#eaf6ff"/>
+                <stop offset="28%" stop-color="#a8d4ee"/>
+                <stop offset="62%" stop-color="#3c83b8"/>
+                <stop offset="88%" stop-color="#185080"/>
+                <stop offset="100%" stop-color="#0c355c"/>
+              </radialGradient>
+              <radialGradient id="shine" cx="34%" cy="24%" r="45%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity=".78"/>
+                <stop offset="55%" stop-color="#ffffff" stop-opacity=".08"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity=".9"/>
+                <stop offset="45%" stop-color="#bfe3f5" stop-opacity=".15"/>
+                <stop offset="100%" stop-color="#062b4d" stop-opacity=".85"/>
+              </linearGradient>
+              <filter id="wax" x="-20%" y="-20%" width="140%" height="140%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="4" seed="7" result="n"/>
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+              <filter id="soft"><feGaussianBlur stdDeviation="7"/></filter>
+              <clipPath id="globeClip"><circle cx="260" cy="260" r="212"/></clipPath>
+            </defs>
+            <ellipse cx="260" cy="470" rx="170" ry="26" fill="#0a3d64" opacity=".24" filter="url(#soft)"/>
+            <circle cx="260" cy="260" r="226" fill="none" stroke="url(#rim)" stroke-width="4" opacity=".75"/>
+            <g clip-path="url(#globeClip)">
+              <circle cx="260" cy="260" r="212" fill="url(#sea)" filter="url(#wax)"/>
+              <g class="globe-lines" fill="none" stroke="#eaf7ff" stroke-width="1.4" opacity=".42">
+                <ellipse cx="260" cy="260" rx="212" ry="212"/>
+                <ellipse cx="260" cy="260" rx="212" ry="150"/>
+                <ellipse cx="260" cy="260" rx="212" ry="72"/>
+                <path d="M260 48V472"/>
+                <ellipse cx="260" cy="260" rx="150" ry="212"/>
+                <ellipse cx="260" cy="260" rx="72" ry="212"/>
+                <path d="M48 260H472"/>
+              </g>
+              <g class="globe-orbit" fill="none" stroke="#dff1ff" stroke-width="2" opacity=".55">
+                <path d="M70 338C150 250 330 178 470 176"/>
+                <path d="M50 372C160 292 350 220 478 230"/>
+              </g>
+              <circle cx="260" cy="260" r="212" fill="url(#shine)"/>
+            </g>
+            <circle class="globe-pin" cx="346" cy="188" r="9" fill="#f4fbff" stroke="#1a5f92" stroke-width="3"/>
+            <circle class="globe-pin p2" cx="192" cy="322" r="7" fill="#f4fbff" stroke="#1a5f92" stroke-width="3"/>
+            <circle class="globe-pin p3" cx="300" cy="356" r="6" fill="#f4fbff" stroke="#1a5f92" stroke-width="3"/>
+          </svg>
+          <div class="float-card fc-1"><span>签证清单</span><b>已备齐 ✓</b></div>
+          <div class="float-card fc-2"><span>预算分配</span><b>每日 ¥680</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUICK SEARCH -->
+  <section class="quick-search shell" aria-label="站内搜索">
+    <div class="search-panel">
+      <div class="search-icon" aria-hidden="true">⌕</div>
+      <input id="quickSearch" type="search" placeholder="搜索国家、景点、美食、住宿、签证，例如：东京 / 大皇宫 / 申根" autocomplete="off">
+      <button class="btn btn-primary btn-sm" type="button" id="quickSearchBtn">搜索</button>
+    </div>
+    <div class="hot-tags"><span>热门：</span><button data-q="日本">日本签证</button><button data-q="曼谷">曼谷美食</button><button data-q="免签">免签国家</button><button data-q="卢浮宫">卢浮宫</button><button data-q="eSIM">电话卡</button></div>
+  </section>
+
+  <!-- PLANNER -->
+  <section class="section shell" id="planner">
+    <div class="section-head">
+      <div><p class="kicker">01 / 行程规划器</p><h2>选好时间和预算，剩下的交给我们</h2><p class="sub">支持多段目的地、自动计算日期、按旅行风格分配每天的花费。所有估算均为参考值。</p></div>
+    </div>
+
+    <form class="planner-card" id="plannerForm">
+      <div class="planner-grid">
+        <div class="field">
+          <label for="fromCity">出发城市</label>
+          <input id="fromCity" type="text" placeholder="例如：深圳" value="深圳">
+        </div>
+        <div class="field">
+          <label for="startDate">出发日期</label>
+          <input id="startDate" type="date">
+        </div>
+        <div class="field">
+          <label for="style">旅行风格</label>
+          <select id="style">
+            <option value="budget">穷游 · 省钱优先</option>
+            <option value="normal" selected>中等 · 舒适均衡</option>
+            <option value="luxury">富游 · 品质优先</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="budget">总预算（人民币 / 人）</label>
+          <input id="budget" type="number" min="500" step="500" value="12000">
+        </div>
+        <div class="field">
+          <label for="people">出行人数</label>
+          <select id="people"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+        </div>
+        <div class="field">
+          <label for="audience">同行人群</label>
+          <select id="audience"><option value="adult">成年人</option><option value="minor">带未成年孩子</option><option value="student">学生（无工作）</option><option value="work">出国工作</option><option value="business">海外生意</option></select>
+        </div>
+      </div>
+
+      <div class="legs" id="legs"></div>
+      <div class="planner-actions">
+        <button class="btn btn-outline" type="button" id="addLeg">+ 增加一段目的地</button>
+        <button class="btn btn-primary" type="submit">生成我的行程方案</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden aria-live="polite"></div>
+  </section>
+
+  <!-- DESTINATIONS -->
+  <section class="section shell" id="destinations">
+    <div class="section-head">
+      <div><p class="kicker">02 / 目的地库</p><h2>去看看哪里值得去，花多少钱</h2><p class="sub">按地区筛选或搜索，点开卡片可查看景点、美食、住宿参考价，并一键加入行程。</p></div>
+      <div class="filter-chips" id="regionFilters" role="group" aria-label="按地区筛选"></div>
+    </div>
+    <div class="dest-grid" id="destGrid"></div>
+  </section>
+
+  <!-- PREP -->
+  <section class="section section-tint" id="prep">
+    <div class="shell">
+      <div class="section-head">
+        <div><p class="kicker">03 / 行前准备</p><h2>出发前先把这几件事搞定</h2><p class="sub">签证政策与价格经常变化，请以官方最新公告为准；本站信息整理于 2026 年 12 月。</p></div>
+      </div>
+
+      <div class="prep-tabs" role="tablist" aria-label="行前准备分类">
+        <button class="tab active" data-tab="visa" role="tab">签证速查</button>
+        <button class="tab" data-tab="packing" role="tab">材料与行李清单</button>
+        <button class="tab" data-tab="sim" role="tab">电话卡与网络</button>
+        <button class="tab" data-tab="apps" role="tab">必装 App</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-visa" role="tabpanel">
+        <div class="visa-filter"><input id="visaSearch" type="search" placeholder="搜索国家 / 签证类型，例如：申根、日本"></div>
+        <div class="visa-table-wrap"><table class="visa-table"><thead><tr><th>目的地</th><th>类型</th><th>停留与说明</th><th>费用 / 时长</th><th>核心材料</th><th>官方渠道</th></tr></thead><tbody id="visaBody"></tbody></table></div>
+      </div>
+
+      <div class="tab-panel" id="tab-packing" role="tabpanel">
+        <div class="checklist" id="checklist"></div>
+        <p class="hint">勾选状态会保存在你的浏览器本地，不会上传。出发前请按证件、资金、通讯逐项核对。</p>
+      </div>
+
+      <div class="tab-panel" id="tab-sim" role="tabpanel">
+        <div class="card-grid three" id="simGrid"></div>
+        <div class="note-card"><h4>不会英语也能用：落地三件事</h4><ol><li>手机开启数据，先打开翻译 App 的相机翻译，对着菜单/路牌直接看中文。</li><li>把酒店中英文地址给司机看，或用打车 App 直接选点，无需口头沟通。</li><li>付款优先刷已绑卡的支付宝/微信或双币信用卡，现金只备小额。</li></ol></div>
+      </div>
+
+      <div class="tab-panel" id="tab-apps" role="tabpanel">
+        <div class="app-grid" id="appGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDIENCE -->
+  <section class="section shell" id="audience">
+    <div class="section-head"><div><p class="kicker">04 / 人群指南</p><h2>不同身份，准备的重点不一样</h2><p class="sub">签证官真正关心的是：你是谁、谁出钱、会不会按期回来。按你的身份看对应那一栏。</p></div></div>
+    <div class="audience-grid" id="audienceGrid"></div>
+  </section>
+
+  <!-- CURRENCY -->
+  <section class="section section-tint" id="currency">
+    <div class="shell">
+      <div class="section-head"><div><p class="kicker">05 / 汇率工具</p><h2>看懂汇率，少花冤枉钱</h2><p class="sub">基准：2026-12-02 中国外汇交易中心人民币中间价。实际换汇按银行卖出价，通常再高 1%–3%。</p></div></div>
+      <div class="fx-grid">
+        <div class="fx-card">
+          <h3>金额换算</h3>
+          <div class="fx-form">
+            <div class="field"><label for="fxAmount">金额</label><input id="fxAmount" type="number" value="1000" min="0"></div>
+            <div class="field"><label for="fxFrom">从</label><select id="fxFrom"></select></div>
+            <div class="field"><label for="fxTo">换成</label><select id="fxTo"></select></div>
+            <button class="fx-swap" id="fxSwap" type="button" title="交换币种">⇄</button>
+          </div>
+          <div class="fx-out"><span>换算结果</span><strong id="fxResult">—</strong><small id="fxRateNote"></small></div>
+          <p class="hint">中间价只是参考。银行买入/卖出价不同，机场换钞通常更贵；景区报价含服务费属于正常现象。</p>
+        </div>
+        <div class="fx-card">
+          <h3>常见币种速查 <small>（1 外币 ≈ ? 人民币）</small></h3>
+          <div class="rate-list" id="rateList"></div>
+        </div>
+      </div>
+      <details class="fx-edu"><summary>汇率科普：为什么我换的钱比计算器少？</summary><div id="fxEdu"></div></details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="shell footer-grid">
+    <div><p class="foot-brand">环球旅人手册</p><p>一个公益性质的旅行信息整理站，不收集个人信息、不收费、不跳转广告。愿每个人都能安心出发。</p></div>
+    <div><h4>重要提醒</h4><p>签证、入境、汇率与价格均可能变化。出行前请通过中国领事服务网（cs.mfa.gov.cn）、目的地使领馆与银行官方渠道再次核实。海外遇事可拨打 +86-10-12308。</p></div>
+    <div><h4>快捷入口</h4><p><a href="#planner">行程规划</a> · <a href="#destinations">目的地库</a><br><a href="#prep">行前准备</a> · <a href="#currency">汇率工具</a></p><p class="foot-date">资料整理：2026 年 12 月</p></div>
+  </div>
+</footer>
+
+<!-- SEARCH OVERLAY -->
+<div class="overlay" id="searchOverlay" hidden>
+  <div class="overlay-panel" role="dialog" aria-modal="true" aria-label="全站搜索">
+    <div class="overlay-top"><input id="globalSearch" type="search" placeholder="搜索景点、酒店、餐厅、签证、App……" autocomplete="off"><button id="closeSearch" type="button" aria-label="关闭搜索">✕</button></div>
+    <p class="overlay-hint">试试：东京、大皇宫、申根、eSIM、卢浮宫、穷游</p>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- DESTINATION MODAL -->
+<div class="overlay" id="destOverlay" hidden>
+  <div class="overlay-panel modal-panel" role="dialog" aria-modal="true" aria-label="目的地详情">
+    <button class="modal-close" id="closeDest" type="button" aria-label="关闭详情">✕</button>
+    <div id="destDetail"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
